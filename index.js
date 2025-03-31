@@ -76,10 +76,44 @@ function cancelSubscription(platform, payment, cb) {
 	});
 }
 
+function acknowledgePurchase(platform, payment, cb) {
+	function syncError(error) {
+		process.nextTick(function () {
+			cb(error);
+		});
+	}
+
+	if (!payment) {
+		return syncError(new Error('No payment given'));
+	}
+
+	const engine = platforms[platform];
+
+	if (!engine) {
+		return syncError(new Error(`Platform ${platform} not recognized`));
+	}
+
+	if (!engine.acknowledgePurchase) {
+		return syncError(new Error(`Platform ${platform} does not have acknowledgePurchase method`));
+	}
+
+	engine.acknowledgePurchase(payment, function (error, result) {
+		if (error) {
+			return cb(error);
+		}
+
+		cb(null, result);
+	});
+}
+
+
 exports.verifyPayment = (platform, payment, cb) => {
 	return (cb ? verifyPayment(platform, payment, cb) : promisify(verifyPayment)(platform, payment));
 };
 
 exports.cancelSubscription = (platform, payment, cb) => {
 	return (cb ? cancelSubscription(platform, payment, cb) : promisify(cancelSubscription)(platform, payment));
+};
+exports.acknowledgePurchase = (platform, payment, cb) => {
+	return (cb ? acknowledgePurchase(platform, payment, cb) : promisify(acknowledgePurchase)(platform, payment));
 };
